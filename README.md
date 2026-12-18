@@ -61,7 +61,7 @@ All figures are in [`outputs/figures/`](outputs/figures) and all tables in [`out
 
 ## Getting started
 
-Requires Python 3.10 or newer.
+Requires Python 3.12 or newer.
 
 ```bash
 git clone https://github.com/Atharva0630/Diabetes_prediction.git
