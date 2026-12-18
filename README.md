@@ -1,261 +1,120 @@
-# Diabetes Risk Analysis and Prediction Using Machine Learning
+# Diabetes Risk Analysis and Prediction
 
-An end-to-end machine learning project that analyzes the Pima Indians Diabetes Dataset, explores factors associated with diabetes, compares multiple classification algorithms, and provides an interactive prediction interface using Streamlit.
+An end-to-end machine learning project on the Pima Indians Diabetes dataset (768 patients). It cleans the data, tests which measurements differ between patients with and without diabetes, compares four classifiers with cross-validation, studies the decision threshold, and serves the chosen model in a Streamlit app.
 
-## Project Overview
+**Best model: Logistic Regression, ROC-AUC 0.845 in cross-validation and 0.810 on the held-out test set.**
 
-The project focuses on understanding patterns in diabetes-related data and developing machine learning models to estimate the probability of diabetes.
+> Educational project only. It is not a clinically validated diagnostic tool, and its predictions must not be used for medical decisions.
 
-It covers the complete data science workflow, including data cleaning, exploratory data analysis (EDA), statistical hypothesis testing, feature analysis, model training, hyperparameter tuning, evaluation, and deployment through a Streamlit application.
+## Results
 
-**Note:** This is an educational machine learning project, not a clinically validated diagnostic system.
+Test set: 154 patients (20%, stratified), 54 of them with diabetes. Models were tuned with GridSearchCV inside 5-fold stratified cross-validation and ranked by cross-validation ROC-AUC.
 
-## Dataset
+| Model | CV ROC-AUC | Test ROC-AUC | Accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| **Logistic Regression** | **0.845** | 0.810 | 0.708 | 0.571 | 0.667 | 0.615 |
+| Random Forest | 0.839 | 0.811 | 0.740 | 0.667 | 0.519 | 0.583 |
+| Support Vector Classifier | 0.835 | 0.789 | 0.734 | 0.697 | 0.426 | 0.529 |
+| Decision Tree | 0.772 | 0.783 | 0.766 | 0.650 | 0.722 | 0.684 |
 
-The project uses the Pima Indians Diabetes Dataset.
+Logistic Regression and Random Forest are effectively tied on the test set. Logistic Regression was kept because it ranked first in cross-validation, which is the fairer comparison on a dataset this small, and it is easier to explain.
 
-- **Rows:** 768
-- **Columns:** 9
-- **Input features:** 8
-- **Target variable:** `Outcome`
+**Decision threshold.** Missing a patient with diabetes costs more than a false alarm, so thresholds below the default 0.5 were tested on the chosen model:
 
-The target variable represents:
-- `0` – No diabetes
-- `1` – Diabetes
+| Threshold | Precision | Recall | F1 |
+|---:|---:|---:|---:|
+| 0.30 | 0.539 | 0.889 | 0.671 |
+| **0.40** | **0.570** | **0.833** | **0.677** |
+| 0.50 (default) | 0.571 | 0.667 | 0.615 |
+| 0.60 | 0.604 | 0.593 | 0.598 |
 
-### Features
+At 0.40 the model finds 45 of the 54 test patients with diabetes instead of 36, with almost no loss of precision. The Streamlit app currently uses the default 0.5.
 
-| Feature | Description |
-|---|---|
-| Pregnancies | Number of pregnancies |
-| Glucose | Plasma glucose concentration |
-| BloodPressure | Diastolic blood pressure |
-| SkinThickness | Triceps skinfold thickness |
-| Insulin | Two-hour serum insulin |
-| BMI | Body Mass Index |
-| DiabetesPedigreeFunction | Diabetes pedigree function |
-| Age | Age in years |
-| Outcome | Target variable |
+![ROC curves](outputs/figures/08_roc_curves.png)
 
-## Technologies Used
+## Key findings
 
-- Python
-- Pandas and NumPy
-- Matplotlib and Seaborn
-- SciPy
-- Scikit-learn
-- Streamlit
-- Joblib
+- **Class balance:** 34.9% of patients have diabetes.
+- **Data quality:** zeros in Glucose, BloodPressure, SkinThickness, Insulin and BMI are missing measurements, not real values. Insulin (48.7%) and SkinThickness (29.6%) are the most affected.
+- **Age:** the diabetes rate is highest at 51-60 (57.4%) and lowest at 30 or under (21.6%).
+- **BMI:** 46.4% of patients in the Obese category have diabetes, against 0% in Underweight.
+- **Glucose:** 59.3% in the 126+ band against 7.3% below 100. Glucose is part of how diabetes is diagnosed, so this link is partly expected.
+- **Statistical tests:** Mann-Whitney U tests found significant differences (p < 0.05) between the two groups for all eight features.
+- **Most important predictors** (permutation importance, drop in test ROC-AUC): Glucose (0.152), BMI (0.027), Pregnancies (0.025).
 
-## Project Workflow
+![Feature importance](outputs/figures/09_feature_importance.png)
 
-### 1. Data Cleaning and Preprocessing
+## How it works
 
-- Loaded and validated the dataset.
-- Checked for duplicate records and invalid columns.
-- Identified zero values in Glucose, BloodPressure, SkinThickness, Insulin, and BMI as missing measurements.
-- Replaced these zero values with `NaN`.
-- Used median imputation inside machine learning pipelines.
+1. **Cleaning:** checks for duplicates and invalid columns, and replaces impossible zeros with missing values.
+2. **Exploratory analysis:** missing-value report, distributions by outcome, boxplots, correlation heatmap and diabetes rates by age, BMI and glucose band.
+3. **Statistical testing:** Mann-Whitney U tests, chosen because several features are skewed.
+4. **Modelling:** each model is a scikit-learn pipeline (median imputation, plus scaling for Logistic Regression and SVC), so no information from the test set leaks into preprocessing. 80/20 stratified split, 5-fold stratified cross-validation and GridSearchCV, with a fixed random seed (42).
+5. **Evaluation:** accuracy, precision, recall, F1, ROC-AUC, confusion matrices, ROC curves, permutation importance and threshold analysis.
+6. **App:** `app.py` loads the saved model, accepts patient values, lets the user mark a measurement as unavailable (filled with the training median), and shows the estimated probability and predicted class.
 
-### 2. Exploratory Data Analysis (EDA)
+All figures are in [`outputs/figures/`](outputs/figures) and all tables in [`outputs/tables/`](outputs/tables).
 
-Performed visual analysis to understand the dataset and relationships between features.
+<!-- Add a screenshot of the app: save it as outputs/figures/app_screenshot.png, then remove the comment markers around the next line.
+![Streamlit app](outputs/figures/app_screenshot.png)
+-->
 
-Visualizations include:
-- Missing-value analysis
-- Feature distributions by diabetes outcome
-- Boxplots for identifying outliers
-- Correlation heatmap
-- Diabetes rates across patient segments
+## Getting started
 
-### 3. Statistical Analysis
-
-Used the **Mann–Whitney U test** to compare feature distributions between diabetic and non-diabetic groups.
-
-The analysis includes:
-- Median comparisons
-- Difference between group medians
-- P-values
-- Statistical significance testing at the 0.05 level
-
-### 4. Segment Analysis
-
-Analyzed diabetes rates across:
-- Age groups
-- BMI categories
-- Glucose ranges
-
-### 5. Machine Learning Models
-
-Implemented and compared four classification algorithms:
-
-1. Logistic Regression
-2. Support Vector Classifier (SVC)
-3. Decision Tree Classifier
-4. Random Forest Classifier
-
-### 6. Model Training and Hyperparameter Tuning
-
-- Used an 80:20 stratified train-test split.
-- Applied five-fold Stratified Cross-Validation.
-- Used GridSearchCV for hyperparameter tuning.
-- Built Scikit-learn pipelines for preprocessing and model training.
-- Applied StandardScaler to models that require feature scaling.
-
-### 7. Model Evaluation
-
-Evaluated model performance using:
-
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- ROC-AUC
-- Confusion matrices
-- ROC curves
-
-### 8. Feature Importance
-
-Used permutation importance to identify features that contribute most to the selected model's ROC-AUC performance.
-
-### 9. Decision Threshold Analysis
-
-Compared different classification thresholds to understand the trade-off between precision and recall.
-
-### 10. Interactive Streamlit Application
-
-Developed an interactive application that:
-- Accepts patient feature values.
-- Allows unavailable measurements to be marked.
-- Loads the trained machine learning model.
-- Displays the estimated probability of diabetes.
-- Displays the predicted classification.
-
-## Key Findings
-
-Based on the reported project results:
-
-- **Dataset:** 768 records, with approximately 34.9% belonging to the positive class.
-- **Data quality:** Insulin and SkinThickness had the highest proportions of zero values treated as missing.
-- **Age:** The highest reported diabetes rate was in the 51–60 age group.
-- **BMI:** The highest reported rate was in the Obese category.
-- **Glucose:** The 126+ glucose category had a higher reported diabetes rate than the below-100 category.
-- **Statistical analysis:** The Mann–Whitney U test identified statistically significant differences across the eight input features in the reported run.
-- **Most important predictors:** Glucose, BMI, and Pregnancies.
-
-### Best Model Performance
-
-The previously reported best-performing model was Logistic Regression.
-
-| Metric | Score |
-|---|---:|
-| Cross-Validation ROC-AUC | 0.845 |
-| Test ROC-AUC | 0.810 |
-
-*Results are from the reported project run and may vary if the dataset, software versions, or configuration changes.*
-
-## Project Structure
-
-```text
-Diabetes_prediction/
-│
-├── app.py
-├── diabetes_analysis.py
-├── diabetes.csv
-├── requirements.txt
-├── README.md
-│
-├── models/
-│   └── best_model.joblib
-│
-└── outputs/
-    ├── key_findings.md
-    ├── figures/
-    │   ├── 01_missing_values.png
-    │   ├── 02_distributions_by_outcome.png
-    │   ├── 03_boxplots.png
-    │   ├── 04_correlation_heatmap.png
-    │   ├── 05_rate_by_segment.png
-    │   ├── 06_model_comparison.png
-    │   ├── 07_confusion_matrices.png
-    │   ├── 08_roc_curves.png
-    │   └── 09_feature_importance.png
-    │
-    └── tables/
-        ├── feature_importance.csv
-        ├── group_comparison_tests.csv
-        ├── missing_value_report.csv
-        ├── model_comparison.csv
-        ├── rate_by_age_group.csv
-        ├── rate_by_bmi_category.csv
-        ├── rate_by_glucose_band.csv
-        └── threshold_analysis.csv
-```
-
-## Installation and Execution
-
-### Prerequisites
-
-- Python installed
-- Git (optional, for cloning the repository)
-
-### Step 1: Clone the repository
+Requires Python 3.10 or newer.
 
 ```bash
 git clone https://github.com/Atharva0630/Diabetes_prediction.git
+cd Diabetes_prediction
+python -m venv venv
 ```
 
-### Step 2: Open the project directory
+Activate the environment:
 
 ```bash
-cd Diabetes_prediction
+# Windows (Command Prompt)
+venv\Scripts\activate
+
+# Linux / macOS
+source venv/bin/activate
 ```
 
-### Step 3: Install dependencies
+Then install, train and run the app:
 
 ```bash
 pip install -r requirements.txt
-```
-
-### Step 4: Run the analysis
-
-```bash
 python diabetes_analysis.py
-```
-
-This script trains and evaluates the models, generates analysis figures and tables, and saves the selected model in the `models` directory.
-
-### Step 5: Launch the Streamlit application
-
-```bash
 streamlit run app.py
 ```
 
-Open the local URL displayed in your terminal to access the application.
+`diabetes_analysis.py` writes every figure and table to `outputs/` and saves the chosen model to `models/best_model.joblib`. A trained model is already included, so the app also runs without retraining.
 
-## Skills Demonstrated
+## Project structure
 
-- Python programming
-- Data cleaning and preprocessing
-- Exploratory Data Analysis
-- Statistical hypothesis testing
-- Data visualization
-- Feature analysis
-- Machine learning
-- Classification algorithms
-- Scikit-learn pipelines
-- Cross-validation
-- Hyperparameter tuning
-- Model evaluation
-- Streamlit application development
-- Git and GitHub
+```text
+Diabetes_prediction/
+├── app.py                  Streamlit app
+├── diabetes_analysis.py    cleaning, analysis, training, evaluation
+├── diabetes.csv            Pima Indians Diabetes dataset
+├── models/
+│   └── best_model.joblib   chosen model with its metadata
+├── outputs/
+│   ├── key_findings.md
+│   ├── figures/            9 charts (missing values to feature importance)
+│   └── tables/             model comparison, statistical tests, segment rates, thresholds
+└── requirements.txt
+```
 
-## Disclaimer
+## Tech stack
 
-This project is intended for educational and demonstration purposes only. It is not a clinically validated medical diagnostic tool. Predictions must not be used to diagnose diabetes or make medical decisions.
+Python, pandas, NumPy, SciPy, scikit-learn, Matplotlib, Seaborn, Streamlit, joblib.
+
+## Dataset and limitations
+
+- Data: the [Pima Indians Diabetes Database](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database), originally from the US National Institute of Diabetes and Digestive and Kidney Diseases. All 768 patients are women aged 21 or older of Pima Indian heritage, so results may not apply to other populations.
+- The dataset is small, so test scores move noticeably with a different random split.
+- Nearly half of the Insulin values are missing and had to be imputed.
 
 ## Author
 
-**Atharva**
-
-GitHub: [Atharva0630](https://github.com/Atharva0630)
+**Atharva Bhardwaj**, [GitHub @Atharva0630](https://github.com/Atharva0630)
